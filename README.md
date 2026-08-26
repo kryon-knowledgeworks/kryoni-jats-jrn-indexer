@@ -21,7 +21,7 @@ Requirements: JDK 17+ and Maven 3.9+.
 
 ```shell
 mvn clean verify
-java -jar target/jats-crossref-transformer-2.0.0-SNAPSHOT-all.jar \
+java -jar target/jats-crossref-transformer-2.0.1-all.jar \
   --input article.xml \
   --meta metadata.xml \
   --output crossref.xml \
