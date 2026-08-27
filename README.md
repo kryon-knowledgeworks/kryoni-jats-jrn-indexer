@@ -21,7 +21,7 @@ Requirements: JDK 17+ and Maven 3.9+.
 
 ```shell
 mvn clean verify
-java -jar target/jats-crossref-transformer-2.0.2-all.jar \
+java -jar target/jats-crossref-transformer-2.0.3-all.jar \
   --input article.xml \
   --meta metadata.xml \
   --output crossref.xml \
@@ -47,7 +47,7 @@ Then use the artifact from the consumer:
 <dependency>
   <groupId>com.kryoni</groupId>
   <artifactId>jats-crossref-transformer</artifactId>
-  <version>2.0.2</version>
+  <version>2.0.3</version>
 </dependency>
 ```
 

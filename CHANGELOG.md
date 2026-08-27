@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3 - 2026-08-27
+
+- Supply the signing-key passphrase through Maven GPG's supported environment variable during Central releases.
+
 ## 2.0.2 - 2026-08-27
 
 - Publish the Maven artifact under the verified `com.kryoni` namespace.
