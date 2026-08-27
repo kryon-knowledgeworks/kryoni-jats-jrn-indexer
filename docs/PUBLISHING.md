@@ -5,7 +5,7 @@ Releases are published to Maven Central through the Sonatype Central Publisher P
 ## One-time publisher setup
 
 1. Sign in at <https://central.sonatype.com/>.
-2. Create and verify the namespace `com.kryonknowledgeworks`. This normally requires proving control of `kryonknowledgeworks.com`.
+2. Create and verify the namespace `com.kryoni`. This requires proving control of `kryoni.com`.
 3. On the Central Portal account page, generate a user token. The generated token username and token password are distinct from the interactive account password.
 4. Create a GPG signing key for the organization and publish its public key to a public keyserver.
 5. Add these GitHub Actions repository secrets:
@@ -32,25 +32,25 @@ Normal `mvn verify` builds do not activate signing or publishing.
 
 ## Release procedure
 
-Maven Central releases are immutable. Choose a new version and verify it before creating its tag. The repository is currently prepared for `2.0.1`:
+Maven Central releases are immutable. Choose a new version and verify it before creating its tag. The repository is currently prepared for `2.0.2`:
 
 ```shell
-mvn versions:set -DnewVersion=2.0.1 -DgenerateBackupPoms=false
+mvn versions:set -DnewVersion=2.0.2 -DgenerateBackupPoms=false
 mvn clean verify
 git add pom.xml
-git commit -m "Release 2.0.1"
-git tag -a v2.0.1 -m "JATS to Crossref transformer 2.0.1"
+git commit -m "Release 2.0.2"
+git tag -a v2.0.2 -m "JATS to Crossref transformer 2.0.2"
 git push origin main --follow-tags
 ```
 
-The tag workflow verifies that `v2.0.1` exactly matches POM version `2.0.1`, reruns the tests, signs every artifact, and publishes it to Maven Central. Do not move or reuse a release tag.
+The tag workflow verifies that `v2.0.2` exactly matches POM version `2.0.2`, reruns the tests, signs every artifact, and publishes it to Maven Central. Do not move or reuse a release tag.
 
 After publication, advance the branch:
 
 ```shell
-mvn versions:set -DnewVersion=2.0.2-SNAPSHOT -DgenerateBackupPoms=false
+mvn versions:set -DnewVersion=2.0.3-SNAPSHOT -DgenerateBackupPoms=false
 git add pom.xml
-git commit -m "Start 2.0.2 development"
+git commit -m "Start 2.0.3 development"
 git push origin main
 ```
 
@@ -84,9 +84,9 @@ Once Central has synchronized the release, another Maven project needs only:
 
 ```xml
 <dependency>
-  <groupId>com.kryonknowledgeworks</groupId>
+  <groupId>com.kryoni</groupId>
   <artifactId>jats-crossref-transformer</artifactId>
-  <version>2.0.1</version>
+  <version>2.0.2</version>
 </dependency>
 ```
 
