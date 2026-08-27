@@ -1,8 +1,19 @@
 # Changelog
 
-## Unreleased
+## 2.0.3 - 2026-08-27
 
-Development continues as `2.0.1-SNAPSHOT`.
+- Supply the signing-key passphrase through Maven GPG's supported environment variable during Central releases.
+
+## 2.0.2 - 2026-08-27
+
+- Publish the Maven artifact under the verified `com.kryoni` namespace.
+
+## 2.0.1 - 2026-08-26
+
+- Deposit JATS affiliations and identify corresponding authors using Crossref 5.5 contributor metadata.
+- Preserve translated titles and abstracts.
+- Retain complete citation text, including source URLs, coauthors, editors, ending pages, publishers, and year suffixes, while continuing to emit supported structured citation fields.
+- Use stable citation keys, scope citation ISSNs to their own references, remove empty component lists, and correctly map recognized archive locations.
 
 ## 2.0.0 - 2026-08-18
 

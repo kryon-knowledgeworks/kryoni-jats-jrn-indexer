@@ -33,8 +33,10 @@ class CrossrefTransformerTest {
                     </journal-meta>
                     <article-meta>
                       <article-id pub-id-type="doi">10.5555/example</article-id>
-                      <title-group><article-title>Example article</article-title></title-group>
-                      <contrib-group><contrib contrib-type="author"><contrib-id contrib-id-type="orcid">0000-0001-2345-6789</contrib-id><name><surname>Doe</surname><given-names>Jane</given-names></name></contrib></contrib-group>
+                      <title-group><article-title>Example article</article-title><trans-title-group xml:lang="zh"><trans-title>示例文章</trans-title></trans-title-group></title-group>
+                      <contrib-group><contrib contrib-type="author" corresp="yes"><contrib-id contrib-id-type="orcid">0000-0001-2345-6789</contrib-id><name><surname>Doe</surname><given-names>Jane</given-names></name><xref ref-type="aff" rid="aff1"/></contrib><aff id="aff1"><label>1</label><institution>Example University</institution>, <country>India</country></aff></contrib-group>
+                      <abstract><p>English abstract</p></abstract>
+                      <trans-abstract xml:lang="zh"><p>中文摘要</p></trans-abstract>
                       <pub-date pub-type="epub"><year>2026</year></pub-date>
                       <permissions><license license-type="open-access" xlink:href="https://creativecommons.org/licenses/by/4.0/"/></permissions>
                     </article-meta>
@@ -42,7 +44,9 @@ class CrossrefTransformerTest {
                   <back>
                     <ref-list>
                       <ref id="R1"><element-citation publication-type="journal">
-                        <article-title>Cited article</article-title><source>Cited Journal</source><year>2025</year>
+                        <person-group person-group-type="author"><name><surname>Smith</surname><given-names>A</given-names></name><name><surname>Jones</surname><given-names>B</given-names></name></person-group>
+                        <article-title>Cited article</article-title><source>Cited Journal</source><fpage>10</fpage><lpage>20</lpage><year>2025</year><comment>Year suffix: a</comment>
+                        <comment><ext-link ext-link-type="uri" xlink:href="https://example.org/reference"/></comment>
                         <comment><ext-link ext-link-type="doi" xlink:href="https://doi.org/10.1234/Cited.DOI"/></comment>
                       </element-citation></ref>
                     </ref-list>
@@ -72,8 +76,26 @@ class CrossrefTransformerTest {
         assertEquals("5.5.0", document.getDocumentElement().getAttribute("version"));
         assertEquals("1234-5679", document.getElementsByTagNameNS("*", "issn").item(0).getTextContent());
         assertEquals("https://orcid.org/0000-0001-2345-6789", document.getElementsByTagNameNS("*", "ORCID").item(0).getTextContent());
+        assertEquals("corresponding-author", document.getElementsByTagNameNS("*", "person_name").item(0)
+                .getAttributes().getNamedItem("contributor_role").getNodeValue());
+        assertEquals("Example University, India", document.getElementsByTagNameNS("*", "institution_name").item(0).getTextContent());
+        assertEquals(2, document.getElementsByTagNameNS("*", "titles").getLength());
+        assertEquals("示例文章", document.getElementsByTagNameNS("*", "titles").item(1).getTextContent().trim());
+        assertEquals(0, document.getElementsByTagNameNS("*", "original_language_title").getLength());
+        assertEquals(2, document.getElementsByTagNameNS("http://www.ncbi.nlm.nih.gov/JATS1", "abstract").getLength());
         assertEquals("10.1234/Cited.DOI", XPathFactory.newInstance().newXPath()
                 .evaluate("string(//*[local-name()='citation']/*[local-name()='doi'])", document));
+        assertEquals("2025a", XPathFactory.newInstance().newXPath()
+                .evaluate("string(//*[local-name()='citation']/*[local-name()='cYear'])", document));
+        String unstructuredCitation = XPathFactory.newInstance().newXPath()
+                .evaluate("string(//*[local-name()='citation']/*[local-name()='unstructured_citation'])", document);
+        assertTrue(unstructuredCitation.contains("Jones B"));
+        assertTrue(unstructuredCitation.contains("20"));
+        assertTrue(unstructuredCitation.contains("https://example.org/reference"));
+        assertEquals("R1", document.getElementsByTagNameNS("*", "citation").item(0).getAttributes().getNamedItem("key").getNodeValue());
+        assertEquals("true", XPathFactory.newInstance().newXPath().evaluate(
+                "boolean(//*[local-name()='citation_list']/preceding-sibling::*[local-name()='doi_data'])", document));
+        assertEquals(0, document.getElementsByTagNameNS("*", "component_list").getLength());
         assertEquals(1, document.getElementsByTagNameNS("http://www.crossref.org/AccessIndicators.xsd", "license_ref").getLength());
         assertEquals(0, document.getElementsByTagNameNS("http://www.crossref.org/AccessIndicators.xsd", "free_to_read").getLength());
         validateAgainstCrossref55(output);

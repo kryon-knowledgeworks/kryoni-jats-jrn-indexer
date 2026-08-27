@@ -61,6 +61,14 @@
 	<xsl:sequence select="if ($withoutResolver = '') then () else replace($withoutResolver, '^doi:\s*', '', 'i')"/>
 </xsl:function>
 
+<xsl:function name="jatsFn:unstructured-citation" as="xs:string">
+	<xsl:param name="citation" as="element()"/>
+	<xsl:variable name="text" select="normalize-space(string-join($citation//text(), ' '))"/>
+	<xsl:variable name="urls" as="xs:string*"
+		select="distinct-values(for $url in $citation//ext-link/@xlink:href[normalize-space(.)] return normalize-space($url))"/>
+	<xsl:sequence select="normalize-space(string-join(($text, $urls[not(contains($text, .))]), ' '))"/>
+</xsl:function>
+
 <!-- ========================================================================== -->
 <!-- Root Element                                                               -->
 <!-- ========================================================================== -->
@@ -236,6 +244,14 @@
 				<xsl:apply-templates select="article-title"/>
 			</title>
 		</titles>
+		<!-- One DOI with multilingual metadata uses separate titles containers.
+		     original_language_title is only for a deposited translation that points
+		     back to the title of the original-language work. -->
+		<xsl:for-each select="trans-title-group/trans-title[normalize-space()]">
+			<titles>
+				<title><xsl:apply-templates/></title>
+			</titles>
+		</xsl:for-each>
 		
 				<xsl:if test="//article-meta/contrib-group">
 				<contributors>
@@ -244,7 +260,7 @@
 			
 		</xsl:if>
 		
-			<xsl:apply-templates select="//article-meta/abstract" mode="abstract"/>
+			<xsl:apply-templates select="//article-meta/abstract | //article-meta/trans-abstract" mode="abstract"/>
 		<xsl:apply-templates select="//article-meta/pub-date"/>
 		
 		
@@ -264,6 +280,8 @@
 			<!-- archive locations -->
 			<xsl:call-template name="archive-locations"/>
 			
+		<!-- Crossref 5.5 journal_article order is doi_data, citation_list,
+		     component_list. Do not move citation_list ahead of doi_data. -->
 		<doi_data>
 			<doi>
 				<xsl:choose>
@@ -290,9 +308,6 @@
 		<xsl:if test="//back/ref-list">
             <xsl:apply-templates select="//back/ref-list"/>
         </xsl:if>
-		<component_list/>
-	
-		
 	</journal_article>
 </xsl:template>
 
@@ -313,9 +328,20 @@
 
 	<xsl:template match="contrib[name or name-alternatives or string-name]">
 		<xsl:variable name="rawRole" select="string(@contrib-type)"/>
-		<xsl:variable name="crossrefRole" select="if ($rawRole = ('author', 'editor', 'chair', 'translator', 'reviewer', 'review-assistant', 'stats-reviewer', 'reviewer-external', 'reader')) then $rawRole else 'author'"/>
+		<xsl:variable name="crossrefRole" select="if (lower-case(normalize-space(@corresp)) = ('yes', 'true', '1')) then 'corresponding-author' else if ($rawRole = ('author', 'editor', 'chair', 'translator', 'reviewer', 'review-assistant', 'stats-reviewer', 'reviewer-external', 'reader')) then $rawRole else 'author'"/>
 		<person_name sequence="{ if (position() eq 1) then 'first' else 'additional' }" contributor_role="{ $crossrefRole }">
 			<xsl:apply-templates select="(name, string-name, name-alternatives/name, name-alternatives/string-name)[1]"/>
+
+			<xsl:variable name="affiliations" select="for $id in tokenize(normalize-space(string-join(xref[@ref-type='aff']/@rid, ' ')), '\s+') return root(.)//aff[@id = $id]"/>
+			<xsl:if test="exists($affiliations)">
+				<affiliations>
+					<xsl:for-each select="$affiliations">
+						<institution>
+							<institution_name><xsl:value-of select="normalize-space(string-join(for $node in node()[not(self::label)] return string($node), ''))"/></institution_name>
+						</institution>
+					</xsl:for-each>
+				</affiliations>
+			</xsl:if>
 
 			<xsl:if test="contrib-id[@contrib-id-type='orcid']">
 				<ORCID>
@@ -349,36 +375,6 @@
 			</organization>
 		</xsl:if>
 	</xsl:template>
-
-
-
-<xsl:template name="multi-ref">
-	<xsl:param name="tokens"/>
-	<xsl:if test="$tokens">
-		<xsl:choose>
-			<xsl:when test="contains($tokens,' ')">
-				<xsl:call-template name="one-ref">
-					<xsl:with-param name="token" select="substring-before($tokens,' ')"/>
-				</xsl:call-template>
-				<xsl:call-template name="multi-ref">
-					<xsl:with-param name="tokens" select="substring-after($tokens,' ')"/>
-				</xsl:call-template>
-			</xsl:when>
-			<xsl:otherwise>
-				<xsl:call-template name="one-ref">
-					<xsl:with-param name="token" select="$tokens"/>
-				</xsl:call-template>
-			</xsl:otherwise>
-		</xsl:choose>
-	</xsl:if>
-</xsl:template>
-
-<xsl:template name="one-ref">
-	<xsl:param name="token"/>
-	<affiliation>
-		<xsl:value-of select="//aff[@id=$token]"/>
-	</affiliation>
-</xsl:template>
 
 	<xsl:template match="aff"> </xsl:template>
 
@@ -441,9 +437,9 @@
 </xsl:template>
 
 <xsl:template match="ref">
-	<xsl:variable name="key" select="concat($datetime,'_',@id)"/>
+	<xsl:variable name="key" select="if (normalize-space(@id)) then normalize-space(@id) else concat('ref-', count(preceding::ref) + 1)"/>
 	<citation>
-		<xsl:attribute name="key">key<xsl:value-of select="$key"/></xsl:attribute>
+		<xsl:attribute name="key" select="$key"/>
 		<xsl:apply-templates select="element-citation"/>
 		<xsl:apply-templates select="citation"/>
 		<xsl:apply-templates select="nlm-citation"/>
@@ -458,7 +454,7 @@
 		<xsl:when test="@publication-type='journal' or @citation-type='journal'">
 			<xsl:if test="issn">
 				<issn>
-					<xsl:value-of select="//element-citation/issn | //citation/issn | //nlm-citation/issn | //mixed-citation/issn"/>
+					<xsl:value-of select="issn[1]"/>
 				</issn>
 			</xsl:if>
 			<xsl:if test="source">
@@ -497,7 +493,7 @@
 			</xsl:if>
 			<xsl:if test="year">
 				<cYear>
-					<xsl:value-of select="replace(year, '[a-zA-Z]', '')" /> 
+					<xsl:value-of select="concat(normalize-space(year[1]), replace(normalize-space(comment[matches(., '^\s*Year suffix\s*:', 'i')][1]), '^\s*Year suffix\s*:\s*', '', 'i'))"/>
 				</cYear>
 			</xsl:if>
 			<xsl:if test="article-title">
@@ -510,6 +506,7 @@
 					<xsl:value-of select="$referenceDoi"/>
 				</doi>
 			</xsl:if>
+			<unstructured_citation><xsl:value-of select="jatsFn:unstructured-citation(.)"/></unstructured_citation>
 		</xsl:when>
 			<xsl:when test="@citation-type = 'book' or @citation-type = 'conf-proceedings' or @citation-type = 'confproc' or @citation-type = 'conference' or @citation-type = 'paper-conference' or @citation-type = 'other' or @publication-type = 'book' or @publication-type = 'conf-proceedings' or @publication-type = 'confproc' or @publication-type = 'conference' or @publication-type = 'paper-conference' or @publication-type = 'other'">
                         <xsl:choose>
@@ -533,7 +530,7 @@
 			</xsl:if>
 			<xsl:if test="year">
 				<cYear>
-					<xsl:value-of select="replace(year, '[a-zA-Z]', '')" /> 
+					<xsl:value-of select="concat(normalize-space(year[1]), replace(normalize-space(comment[matches(., '^\s*Year suffix\s*:', 'i')][1]), '^\s*Year suffix\s*:\s*', '', 'i'))"/>
 				</cYear>
 			</xsl:if>
 			<xsl:if test="source">
@@ -556,10 +553,11 @@
 					<xsl:value-of select="$referenceDoi"/>
 				</doi>
 			</xsl:if>
+			<unstructured_citation><xsl:value-of select="jatsFn:unstructured-citation(.)"/></unstructured_citation>
 		</xsl:when>
 			<xsl:otherwise>
 			<unstructured_citation>
-				<xsl:value-of select="normalize-space(string-join(.//text(), ' '))"/>
+				<xsl:value-of select="jatsFn:unstructured-citation(.)"/>
 			</unstructured_citation>
 		</xsl:otherwise>
 	</xsl:choose>
@@ -608,6 +606,12 @@
 			<xsl:copy-of select="namespace::*"/>
 			<xsl:apply-templates select="node() | @*" mode="abstract"/>
 		</xsl:element>
+	</xsl:template>
+
+	<xsl:template match="trans-abstract" mode="abstract">
+		<jats:abstract>
+			<xsl:apply-templates select="@* | node()" mode="abstract"/>
+		</jats:abstract>
 	</xsl:template>
 
 	<xsl:template match="text()" mode="abstract">
@@ -839,13 +843,14 @@
 	 <!-- archive locations -->
 	<xsl:template name="archive-locations">
     <xsl:variable name="archiveLocations" select="//article-meta/archive-locations"/>
+	<xsl:variable name="validArchiveNames" as="xs:string*" select="('ADS', 'BL', 'Cariniana Network', 'CINES', 'CLOCKSS', 'DWT', 'HathiTrust', 'Internet Archive', 'KB', 'LOCKSS', 'LOC', 'NAA', 'NARA', 'NDPP', 'NSK', 'PKP PN', 'Portico', 'PSNC', 'Scholars Portal', 'TNA')"/>
+	<xsl:variable name="archives" select="$archiveLocations/archive[normalize-space(.) = $validArchiveNames]"/>
     
-    <xsl:if test="$archiveLocations">
+	<xsl:if test="$archives">
         <archive_locations>
-            <!-- Process archive locations, tokenize and wrap each location in an archive element -->
-            <xsl:call-template name="multi-ref">
-                <xsl:with-param name="tokens" select="$archiveLocations"/>
-            </xsl:call-template>
+			<xsl:for-each select="$archives">
+				<archive name="{normalize-space(.)}"/>
+			</xsl:for-each>
         </archive_locations>
     </xsl:if>
 </xsl:template>
