@@ -40,6 +40,7 @@ public final class Main {
                   require_issn         true to fail when neither source contains an ISSN
                   ignore_issn          legacy compatibility alias (false means ISSN is required)
                   emit_free_to_read    true only when content should explicitly be marked free to read
+                  include_references   false to omit references; true by default
                 """);
     }
 

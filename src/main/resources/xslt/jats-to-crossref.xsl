@@ -41,6 +41,9 @@
 	<xsl:param name="metadata_precedence" as="xs:string" select="'meta-first'"/>
 	<xsl:param name="require_issn" as="xs:string" select="'false'"/>
 	<xsl:param name="emit_free_to_read" as="xs:string" select="'false'"/>
+	<!-- Defaults to true for backward compatibility. Set to false to omit the
+	     reference/citation_list section from the Crossref deposit. -->
+	<xsl:param name="include_references" as="xs:string" select="'true'"/>
 	<!-- Backward-compatible alias from the legacy stylesheet. -->
 	<xsl:param name="ignore_issn" as="xs:string" select="'true'"/>
 	<xsl:variable name="metafile">
@@ -305,7 +308,7 @@
 		
 
 		
-		<xsl:if test="//back/ref-list">
+		<xsl:if test="//back/ref-list and lower-case(normalize-space($include_references)) != 'false'">
             <xsl:apply-templates select="//back/ref-list"/>
         </xsl:if>
 	</journal_article>

@@ -12,6 +12,7 @@ The supplied `_web.xsl` and `_web1.xsl` files are forks, not cleanly separated f
 | `require_issn` | `false` | Fail instead of omitting ISSN when neither source supplies one. |
 | `ignore_issn` | `true` | Compatibility alias for old callers; `false` requires an ISSN. |
 | `emit_free_to_read` | `false` | Explicitly emit the separate Crossref free-to-read access indicator. |
+| `include_references` | `true` | Set to `false` to omit the `citation_list` and all references from the deposit. |
 
 Add a second XSLT only if a consumer has a genuinely different output contract (for example, another Crossref schema generation). In that case, make it a thin named profile that imports shared modules—never `web2`, `final`, or copied files.
 
@@ -21,12 +22,13 @@ Requirements: JDK 17+ and Maven 3.9+.
 
 ```shell
 mvn clean verify
-java -jar target/jats-crossref-transformer-2.0.3-all.jar \
+java -jar target/jats-crossref-transformer-2.0.4-all.jar \
   --input article.xml \
   --meta metadata.xml \
   --output crossref.xml \
   --param metadata_precedence=meta-first \
-  --param require_issn=false
+  --param require_issn=false \
+  --param include_references=true
 ```
 
 `mvn verify` validates generated output against Crossref's official XSD 1.1 schema at `https://data.crossref.org/schemas/crossref5.5.0.xsd`; the test therefore requires network access.
@@ -47,7 +49,7 @@ Then use the artifact from the consumer:
 <dependency>
   <groupId>com.kryoni</groupId>
   <artifactId>jats-crossref-transformer</artifactId>
-  <version>2.0.3</version>
+  <version>2.0.4</version>
 </dependency>
 ```
 
@@ -56,7 +58,9 @@ new CrossrefTransformer().transform(
     Path.of("article.xml"),
     Path.of("metadata.xml"),
     Path.of("crossref.xml"),
-    Map.of("metadata_precedence", "meta-first"));
+    Map.of(
+        "metadata_precedence", "meta-first",
+        "include_references", "false"));
 ```
 
 Released versions are published to Maven Central. Consumers need no repository declaration or authentication; Maven Central is part of Maven's default repository configuration. See [Publishing](docs/PUBLISHING.md) for the maintainer release procedure.

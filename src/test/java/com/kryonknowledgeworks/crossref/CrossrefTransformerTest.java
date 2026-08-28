@@ -106,6 +106,14 @@ class CrossrefTransformerTest {
         var freeToReadDocument = factory.newDocumentBuilder().parse(freeToReadOutput.toFile());
         assertEquals(1, freeToReadDocument
                 .getElementsByTagNameNS("http://www.crossref.org/AccessIndicators.xsd", "free_to_read").getLength());
+
+        Path withoutReferencesOutput = temp.resolve("deposit-without-references.xml");
+        new CrossrefTransformer().transform(jats, meta, withoutReferencesOutput,
+                Map.of("require_issn", "true", "include_references", "false"));
+        var withoutReferencesDocument = factory.newDocumentBuilder().parse(withoutReferencesOutput.toFile());
+        assertEquals(0, withoutReferencesDocument.getElementsByTagNameNS("*", "citation_list").getLength());
+        assertEquals(0, withoutReferencesDocument.getElementsByTagNameNS("*", "citation").getLength());
+        validateAgainstCrossref55(withoutReferencesOutput);
     }
 
     @Test

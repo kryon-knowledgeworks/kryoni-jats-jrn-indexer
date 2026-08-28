@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4 - 2026-08-28
+
+- Add the `include_references` transformation parameter. References remain included by default; passing `false` omits the Crossref `citation_list`.
+
 ## 2.0.3 - 2026-08-27
 
 - Supply the signing-key passphrase through Maven GPG's supported environment variable during Central releases.
