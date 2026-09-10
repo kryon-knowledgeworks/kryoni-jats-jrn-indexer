@@ -330,10 +330,18 @@
 	</xsl:template>
 
 	<xsl:template match="contrib[name or name-alternatives or string-name]">
-		<xsl:variable name="rawRole" select="string(@contrib-type)"/>
-		<xsl:variable name="crossrefRole" select="if (lower-case(normalize-space(@corresp)) = ('yes', 'true', '1')) then 'corresponding-author' else if ($rawRole = ('author', 'editor', 'chair', 'translator', 'reviewer', 'review-assistant', 'stats-reviewer', 'reviewer-external', 'reader')) then $rawRole else 'author'"/>
-		<person_name sequence="{ if (position() eq 1) then 'first' else 'additional' }" contributor_role="{ $crossrefRole }">
+		<xsl:variable name="rawRole" select="lower-case(normalize-space(@contrib-type))"/>
+		<xsl:variable name="crossrefRole" select="if ($rawRole = ('author', 'editor', 'chair', 'translator', 'reviewer', 'review-assistant', 'stats-reviewer', 'reviewer-external', 'reader')) then $rawRole else 'author'"/>
+		<xsl:variable name="isCorresponding" select="$rawRole = 'corresponding-author' or lower-case(normalize-space(@corresp)) = ('yes', 'true', '1') or exists(xref[lower-case(normalize-space(@ref-type)) = 'corresp'])"/>
+		<person_name sequence="{ if (position() eq 1) then 'first' else 'additional' }">
+			<xsl:if test="not($isCorresponding)">
+				<xsl:attribute name="contributor_role" select="$crossrefRole"/>
+			</xsl:if>
 			<xsl:apply-templates select="(name, string-name, name-alternatives/name, name-alternatives/string-name)[1]"/>
+			<xsl:if test="$isCorresponding">
+				<role type="{$crossrefRole}" vocab="crossref"/>
+				<role type="corresponding-author" vocab="crossref"/>
+			</xsl:if>
 
 			<xsl:variable name="affiliations" select="for $id in tokenize(normalize-space(string-join(xref[@ref-type='aff']/@rid, ' ')), '\s+') return root(.)//aff[@id = $id]"/>
 			<xsl:if test="exists($affiliations)">
@@ -348,7 +356,11 @@
 
 			<xsl:if test="contrib-id[@contrib-id-type='orcid']">
 				<ORCID>
-					<xsl:variable name="rawOrcid" select="normalize-space(contrib-id[@contrib-id-type='orcid'][1])"/>
+					<xsl:variable name="orcidElement" select="contrib-id[@contrib-id-type='orcid'][1]"/>
+					<xsl:variable name="rawOrcid" select="normalize-space($orcidElement)"/>
+					<xsl:if test="lower-case(normalize-space($orcidElement/@authenticated)) = ('true', 'false', '1', '0')">
+						<xsl:attribute name="authenticated" select="lower-case(normalize-space($orcidElement/@authenticated))"/>
+					</xsl:if>
 					<xsl:value-of select="if (matches($rawOrcid, '^https?://orcid\.org/', 'i')) then $rawOrcid else if (starts-with(upper-case($rawOrcid), 'ORCID:')) then concat('https://orcid.org/', normalize-space(substring-after($rawOrcid, ':'))) else concat('https://orcid.org/', $rawOrcid)"/>
 				</ORCID>
 			</xsl:if>

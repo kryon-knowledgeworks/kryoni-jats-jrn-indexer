@@ -32,18 +32,18 @@ Normal `mvn verify` builds do not activate signing or publishing.
 
 ## Release procedure
 
-Maven Central releases are immutable. Choose a new version and verify it before creating its tag. The repository is currently prepared for `2.0.4`:
+Maven Central releases are immutable. Choose a new version and verify it before creating its tag. The repository is currently prepared for `2.0.5`:
 
 ```shell
-mvn versions:set -DnewVersion=2.0.4 -DgenerateBackupPoms=false
+mvn versions:set -DnewVersion=2.0.5 -DgenerateBackupPoms=false
 mvn clean verify
 git add pom.xml
-git commit -m "Release 2.0.4"
-git tag -a v2.0.4 -m "JATS to Crossref transformer 2.0.4"
+git commit -m "Release 2.0.5"
+git tag -a v2.0.5 -m "JATS to Crossref transformer 2.0.5"
 git push origin main --follow-tags
 ```
 
-The tag workflow verifies that `v2.0.4` exactly matches POM version `2.0.4`, reruns the tests, signs every artifact, and publishes it to Maven Central. Do not move or reuse a release tag.
+The tag workflow verifies that `v2.0.5` exactly matches POM version `2.0.5`, reruns the tests, signs every artifact, and publishes it to Maven Central. Do not move or reuse a release tag.
 
 After publication, advance the branch:
 
@@ -86,7 +86,7 @@ Once Central has synchronized the release, another Maven project needs only:
 <dependency>
   <groupId>com.kryoni</groupId>
   <artifactId>jats-crossref-transformer</artifactId>
-  <version>2.0.4</version>
+  <version>2.0.5</version>
 </dependency>
 ```
 

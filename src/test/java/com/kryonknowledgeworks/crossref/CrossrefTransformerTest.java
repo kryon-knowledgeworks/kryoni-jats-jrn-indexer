@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CrossrefTransformerTest {
@@ -34,7 +35,7 @@ class CrossrefTransformerTest {
                     <article-meta>
                       <article-id pub-id-type="doi">10.5555/example</article-id>
                       <title-group><article-title>Example article</article-title><trans-title-group xml:lang="zh"><trans-title>示例文章</trans-title></trans-title-group></title-group>
-                      <contrib-group><contrib contrib-type="author" corresp="yes"><contrib-id contrib-id-type="orcid">0000-0001-2345-6789</contrib-id><name><surname>Doe</surname><given-names>Jane</given-names></name><xref ref-type="aff" rid="aff1"/></contrib><aff id="aff1"><label>1</label><institution>Example University</institution>, <country>India</country></aff></contrib-group>
+                      <contrib-group><contrib contrib-type="author" corresp="yes"><contrib-id contrib-id-type="orcid" authenticated="true">0000-0001-2345-6789</contrib-id><name><surname>Doe</surname><given-names>Jane</given-names></name><xref ref-type="aff" rid="aff1"/><xref ref-type="aff" rid="aff2"/></contrib><aff id="aff1"><label>1</label><institution>Example University</institution>, <country>India</country></aff><aff id="aff2"><label>2</label><institution>Second University</institution>, <country>China</country></aff></contrib-group>
                       <abstract><p>English abstract</p></abstract>
                       <trans-abstract xml:lang="zh"><p>中文摘要</p></trans-abstract>
                       <pub-date pub-type="epub"><year>2026</year></pub-date>
@@ -76,9 +77,16 @@ class CrossrefTransformerTest {
         assertEquals("5.5.0", document.getDocumentElement().getAttribute("version"));
         assertEquals("1234-5679", document.getElementsByTagNameNS("*", "issn").item(0).getTextContent());
         assertEquals("https://orcid.org/0000-0001-2345-6789", document.getElementsByTagNameNS("*", "ORCID").item(0).getTextContent());
-        assertEquals("corresponding-author", document.getElementsByTagNameNS("*", "person_name").item(0)
-                .getAttributes().getNamedItem("contributor_role").getNodeValue());
+        assertNull(document.getElementsByTagNameNS("*", "person_name").item(0)
+                .getAttributes().getNamedItem("contributor_role"));
+        assertEquals("author", XPathFactory.newInstance().newXPath()
+                .evaluate("string((//*[local-name()='person_name'])[1]/*[local-name()='role'][1]/@type)", document));
+        assertEquals("corresponding-author", XPathFactory.newInstance().newXPath()
+                .evaluate("string((//*[local-name()='person_name'])[1]/*[local-name()='role'][2]/@type)", document));
+        assertEquals("true", document.getElementsByTagNameNS("*", "ORCID").item(0)
+                .getAttributes().getNamedItem("authenticated").getNodeValue());
         assertEquals("Example University, India", document.getElementsByTagNameNS("*", "institution_name").item(0).getTextContent());
+        assertEquals("Second University, China", document.getElementsByTagNameNS("*", "institution_name").item(1).getTextContent());
         assertEquals(2, document.getElementsByTagNameNS("*", "titles").getLength());
         assertEquals("示例文章", document.getElementsByTagNameNS("*", "titles").item(1).getTextContent().trim());
         assertEquals(0, document.getElementsByTagNameNS("*", "original_language_title").getLength());
@@ -114,6 +122,32 @@ class CrossrefTransformerTest {
         assertEquals(0, withoutReferencesDocument.getElementsByTagNameNS("*", "citation_list").getLength());
         assertEquals(0, withoutReferencesDocument.getElementsByTagNameNS("*", "citation").getLength());
         validateAgainstCrossref55(withoutReferencesOutput);
+    }
+
+    @Test
+    void recognizesCorrespondingAuthorXrefWithoutCorrespAttribute() throws Exception {
+        Path jats = temp.resolve("xref-corresponding.xml");
+        Path meta = temp.resolve("meta.xml");
+        Path output = temp.resolve("xref-corresponding-deposit.xml");
+        Files.writeString(jats, """
+                <article><front><journal-meta><journal-title-group><journal-title>J</journal-title></journal-title-group></journal-meta><article-meta>
+                  <article-id pub-id-type="doi">10.5555/xref-corresponding</article-id><title-group><article-title>A</article-title></title-group>
+                  <contrib-group><contrib contrib-type="author"><name><surname>Doe</surname><given-names>Jane</given-names></name><xref ref-type="corresp" rid="cor1"/></contrib></contrib-group>
+                  <author-notes><corresp id="cor1">Corresponding author</corresp></author-notes><pub-date><year>2026</year></pub-date>
+                </article-meta></front></article>
+                """);
+        Files.writeString(meta, "<meta><depositor_name>D</depositor_name><email_address>d@example.org</email_address><registrant>P</registrant><journalTitle>J</journalTitle><landingUrl>https://example.org/x</landingUrl></meta>");
+
+        new CrossrefTransformer().transform(jats, meta, output);
+
+        DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+        factory.setNamespaceAware(true);
+        var document = factory.newDocumentBuilder().parse(output.toFile());
+        assertEquals("author", XPathFactory.newInstance().newXPath()
+                .evaluate("string((//*[local-name()='person_name'])[1]/*[local-name()='role'][1]/@type)", document));
+        assertEquals("corresponding-author", XPathFactory.newInstance().newXPath()
+                .evaluate("string((//*[local-name()='person_name'])[1]/*[local-name()='role'][2]/@type)", document));
+        validateAgainstCrossref55(output);
     }
 
     @Test

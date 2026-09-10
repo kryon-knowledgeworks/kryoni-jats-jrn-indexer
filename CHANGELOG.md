@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.5 - 2026-09-10
+
+- Preserve the author role when adding the Crossref 5.5 corresponding-author role, allowing ORCID auto-update to continue recognizing corresponding authors.
+- Recognize corresponding authors identified by either JATS `contrib/@corresp` or `xref[@ref-type='corresp']`.
+- Preserve valid JATS ORCID authentication flags in Crossref deposits.
+
 ## 2.0.4 - 2026-08-28
 
 - Add the `include_references` transformation parameter. References remain included by default; passing `false` omits the Crossref `citation_list`.
