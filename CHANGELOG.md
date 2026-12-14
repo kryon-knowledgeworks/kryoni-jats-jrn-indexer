@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.1.0 - Unreleased
+
+- Add a JATS Journal Publishing (v1.1, v1.2, v1.3) to Journal Archiving and Interchange converter: `jats-publishing-to-archiving.xsl`, the `com.kryonknowledgeworks.jats.JatsArchivingTransformer` API, and `--target archiving` on the CLI.
+- The converter replaces the DOCTYPE with the Archiving DTD of the same version and variant (base, MathML3, OASIS Tables, OASIS Tables with MathML3) and moves the Publishing-only `ack` children (`object-id`, `abstract`, `kwd-group`, `subj-group`) into `ack/sec-meta`; all other content is copied unchanged.
+
 ## 2.0.3 - 2026-08-27
 
 - Supply the signing-key passphrase through Maven GPG's supported environment variable during Central releases.

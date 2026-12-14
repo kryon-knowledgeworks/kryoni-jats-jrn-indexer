@@ -33,6 +33,37 @@ java -jar target/jats-crossref-transformer-2.0.3-all.jar \
 
 The XML reader permits the JATS `DOCTYPE` but disables loading external DTDs and entities, so transformations do not depend on a machine-local DTD and do not fetch arbitrary external resources from the input document.
 
+## JATS Publishing to Archiving
+
+The same artifact converts JATS Journal Publishing DTD v1.1, v1.2 and v1.3 articles to the Journal Archiving and Interchange DTD of the same version, using `src/main/resources/xslt/jats-publishing-to-archiving.xsl`.
+
+```shell
+java -jar target/jats-crossref-transformer-2.1.0-SNAPSHOT-all.jar --target archiving \
+  --input publishing.xml --output archiving.xml
+```
+
+```java
+new JatsArchivingTransformer().transform(Path.of("publishing.xml"), Path.of("archiving.xml"));
+```
+
+What the conversion changes, established by comparing the content models of all twelve official DTD pairs (base, MathML3, OASIS Tables, OASIS Tables with MathML3, for each of v1.1, v1.2 and v1.3):
+
+- **DOCTYPE**: replaced with the Archiving DTD of the same version and variant, for example `-//NLM//DTD JATS (Z39.96) Journal Archiving and Interchange DTD v1.3 20210610//EN` with `https://jats.nlm.nih.gov/archiving/1.3/JATS-archivearticle1-3.dtd`.
+- **`ack`**: the only element whose Publishing content is not accepted by Archiving. Publishing allows `object-id` (1.3), `abstract`, `kwd-group` and `subj-group` (1.3) directly in `ack`; they are moved unchanged into a leading `ack/sec-meta`, which Archiving defines for exactly these elements.
+- **Everything else** is an identity copy. Every other element, attribute and attribute value allowed by Publishing is also allowed by Archiving (Archiving's attribute types are equal or looser, such as `CDATA` instead of an enumeration). Output is not re-indented, so mixed-content whitespace, comments, processing instructions and namespace declarations are preserved.
+
+The version and variant come from the input DOCTYPE, or from `article/@dtd-version` (plus OASIS table detection) when there is no DOCTYPE. Optional parameters override them:
+
+| Parameter | Default | Purpose |
+|---|---|---|
+| `dtd_version` | detected | `1.1`, `1.2` or `1.3`. |
+| `dtd_variant` | detected | `base`, `mathml3`, `oasis` or `oasis-mathml3`. |
+| `doctype_system` | official NLM URL | System identifier for the output DOCTYPE, for example a local catalog path. |
+
+Inputs with any other DOCTYPE (NLM 2.x/3.0, JATS 1.0, Authoring) or a version that cannot be determined are rejected. Input that already uses the Archiving DTD is copied unchanged with a warning. Because external DTDs are not loaded, a named entity defined only in the JATS DTD (such as `&nbsp;`) is rejected rather than silently dropped; use numeric character references. Likewise, namespace prefixes such as `xlink:` must be declared in the document. When running the stylesheet in another XSLT processor, pass the input DOCTYPE as `source_public_id` / `source_system_id`, because XSLT cannot read it.
+
+`mvn verify` validates each test fixture against the official Publishing DTD and the converted output against the official Archiving DTD, downloading the DTD modules from `jats.nlm.nih.gov`.
+
 ## Consume from another Maven project
 
 First install a snapshot locally while developing:
