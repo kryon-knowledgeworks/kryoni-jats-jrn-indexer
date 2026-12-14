@@ -38,12 +38,12 @@ public final class Main {
         System.out.println("""
                 Usage:
                   JATS to Crossref deposit (default target):
-                  java -jar jats-crossref-transformer-*-all.jar \\
+                  java -jar kryoni-jats-jrn-indexer-*-all.jar \\
                     --input article.xml --meta metadata.xml --output deposit.xml \\
                     [--param metadata_precedence=meta-first] [--param require_issn=false]
 
                   JATS Journal Publishing (v1.1, v1.2, v1.3) to Journal Archiving and Interchange:
-                  java -jar jats-crossref-transformer-*-all.jar --target archiving \\
+                  java -jar kryoni-jats-jrn-indexer-*-all.jar --target archiving \\
                     --input publishing.xml --output archiving.xml [--param dtd_version=1.3]
 
                 Crossref parameters:

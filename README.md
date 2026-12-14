@@ -1,6 +1,6 @@
-# JATS to Crossref transformer
+# Kryoni JATS Journal Indexer
 
-This repository is the single versioned owner of the JATS-to-Crossref 5.5.0 transformation. It packages the canonical XSLT with SaxonJ-HE behind a Java API and an executable CLI. Consumer projects depend on a released Maven version; they do not copy or rename the stylesheet.
+This repository packages the canonical JATS-to-Crossref 5.5.0 transformation and the JATS Journal Publishing-to-Archiving converter with SaxonJ-HE behind Java APIs and one executable CLI. Consumer projects depend on a released Maven version; they do not copy or rename the stylesheets.
 
 ## Why one stylesheet
 
@@ -22,7 +22,7 @@ Requirements: JDK 17+ and Maven 3.9+.
 
 ```shell
 mvn clean verify
-java -jar target/jats-crossref-transformer-2.0.5-all.jar \
+java -jar target/kryoni-jats-jrn-indexer-2.0.6-all.jar \
   --input article.xml \
   --meta metadata.xml \
   --output crossref.xml \
@@ -40,7 +40,7 @@ The XML reader permits the JATS `DOCTYPE` but disables loading external DTDs and
 The same artifact converts JATS Journal Publishing DTD v1.1, v1.2 and v1.3 articles to the Journal Archiving and Interchange DTD of the same version, using `src/main/resources/xslt/jats-publishing-to-archiving.xsl`.
 
 ```shell
-java -jar target/jats-crossref-transformer-2.1.0-SNAPSHOT-all.jar --target archiving \
+java -jar target/kryoni-jats-jrn-indexer-2.0.6-all.jar --target archiving \
   --input publishing.xml --output archiving.xml
 ```
 
@@ -64,7 +64,7 @@ The version and variant come from the input DOCTYPE, or from `article/@dtd-versi
 
 Inputs with any other DOCTYPE (NLM 2.x/3.0, JATS 1.0, Authoring) or a version that cannot be determined are rejected. Input that already uses the Archiving DTD is copied unchanged with a warning. Because external DTDs are not loaded, a named entity defined only in the JATS DTD (such as `&nbsp;`) is rejected rather than silently dropped; use numeric character references. Likewise, namespace prefixes such as `xlink:` must be declared in the document. When running the stylesheet in another XSLT processor, pass the input DOCTYPE as `source_public_id` / `source_system_id`, because XSLT cannot read it.
 
-`mvn verify` validates each test fixture against the official Publishing DTD and the converted output against the official Archiving DTD, downloading the DTD modules from `jats.nlm.nih.gov`.
+`mvn verify` runs regression tests for version/variant detection, output DOCTYPE generation, and Publishing-only `ack` metadata restructuring.
 
 ## Consume from another Maven project
 
@@ -79,8 +79,8 @@ Then use the artifact from the consumer:
 ```xml
 <dependency>
   <groupId>com.kryoni</groupId>
-  <artifactId>jats-crossref-transformer</artifactId>
-  <version>2.0.5</version>
+  <artifactId>kryoni-jats-jrn-indexer</artifactId>
+  <version>2.0.6</version>
 </dependency>
 ```
 

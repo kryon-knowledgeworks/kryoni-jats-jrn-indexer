@@ -32,25 +32,25 @@ Normal `mvn verify` builds do not activate signing or publishing.
 
 ## Release procedure
 
-Maven Central releases are immutable. Choose a new version and verify it before creating its tag. The repository is currently prepared for `2.0.5`:
+Maven Central releases are immutable. Choose a new version and verify it before creating its tag. The repository is currently prepared for `2.0.6`:
 
 ```shell
-mvn versions:set -DnewVersion=2.0.5 -DgenerateBackupPoms=false
+mvn versions:set -DnewVersion=2.0.6 -DgenerateBackupPoms=false
 mvn clean verify
 git add pom.xml
-git commit -m "Release 2.0.5"
-git tag -a v2.0.5 -m "JATS to Crossref transformer 2.0.5"
+git commit -m "Release kryoni-jats-jrn-indexer 2.0.6"
+git tag -a v2.0.6 -m "Kryoni JATS Journal Indexer 2.0.6"
 git push origin main --follow-tags
 ```
 
-The tag workflow verifies that `v2.0.5` exactly matches POM version `2.0.5`, reruns the tests, signs every artifact, and publishes it to Maven Central. Do not move or reuse a release tag.
+The tag workflow verifies that `v2.0.6` exactly matches POM version `2.0.6`, reruns the tests, signs every artifact, and publishes it to Maven Central. Do not move or reuse a release tag.
 
 After publication, advance the branch:
 
 ```shell
-mvn versions:set -DnewVersion=2.0.5-SNAPSHOT -DgenerateBackupPoms=false
+mvn versions:set -DnewVersion=2.0.7-SNAPSHOT -DgenerateBackupPoms=false
 git add pom.xml
-git commit -m "Start 2.0.5 development"
+git commit -m "Start 2.0.7 development"
 git push origin main
 ```
 
@@ -85,8 +85,8 @@ Once Central has synchronized the release, another Maven project needs only:
 ```xml
 <dependency>
   <groupId>com.kryoni</groupId>
-  <artifactId>jats-crossref-transformer</artifactId>
-  <version>2.0.5</version>
+  <artifactId>kryoni-jats-jrn-indexer</artifactId>
+  <version>2.0.6</version>
 </dependency>
 ```
 
