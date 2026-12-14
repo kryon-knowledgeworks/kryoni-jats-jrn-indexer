@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.6 - 2026-12-14
+
+- Add a JATS Journal Publishing (v1.1, v1.2, v1.3) to Journal Archiving and Interchange converter: `jats-publishing-to-archiving.xsl`, the `com.kryonknowledgeworks.jats.JatsArchivingTransformer` API, and `--target archiving` on the CLI.
+- The converter replaces the DOCTYPE with the Archiving DTD of the same version and variant (base, MathML3, OASIS Tables, OASIS Tables with MathML3) and moves the Publishing-only `ack` children (`object-id`, `abstract`, `kwd-group`, `subj-group`) into `ack/sec-meta`; all other content is copied unchanged.
+- Publish the expanded library as `com.kryoni:kryoni-jats-jrn-indexer`.
+
 ## 2.0.5 - 2026-09-10
 
 - Preserve the author role when adding the Crossref 5.5 corresponding-author role, allowing ORCID auto-update to continue recognizing corresponding authors.
